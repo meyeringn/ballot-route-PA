@@ -162,3 +162,9 @@ test('calendar: .ics is valid-looking, folded, escaped and flags projected dates
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, `too long: ${line}`);
   assert.match(ics.replace(/\r\n /g, ''), /SUMMARY:Last day to apply for a mail\\, absentee or alternative ballot/);
 });
+
+test('calendar: semicolons, commas and backslashes are escaped in text', () => {
+  const d = { ...data.ELECTION.deadlines[0], label: 'a;b,c\\d' };
+  const ics = buildICS([d], data.ELECTION, data, { county: 'Erie', stampISO: '20261208T120000Z' });
+  assert.match(ics, /SUMMARY:a\\;b\\,c\\\\d/);
+});

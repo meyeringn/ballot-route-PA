@@ -302,7 +302,7 @@ export function routeDeadlines(route, answers, election) {
   return election.deadlines.filter((d) => keys.has(d.key)).sort((a, b) => a.date.localeCompare(b.date));
 }
 
-const icsEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const icsEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 /** Fold lines to 75 octets as RFC 5545 requires. */
 function fold(line) {
