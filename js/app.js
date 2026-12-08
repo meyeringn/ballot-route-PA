@@ -1,11 +1,13 @@
-// Ballot Route PA: DOM wiring. Logic lives in route.js and facts live in data.js.
-import * as data from './data.js';
+// Ballot Route PA: DOM wiring. Logic lives in route.js, facts in data.js, words in i18n.js.
+import * as baseData from './data.js';
+import { localize } from './data-es.js';
+import { UI, pickLang } from './i18n.js';
 import {
-  buildRoute, deadlineStatus, formatDate, shortDate, encodePlan, decodePlan, isComplete,
+  buildRoute, deadlineStatus, countdownText, formatDate, shortDate, encodePlan, decodePlan, langFromQuery, isComplete,
   buildDoorReport, doorSubject, routeDeadlines, buildICS,
 } from './route.js';
 
-const { ELECTION, SOURCES, QUESTIONS, OPTIONS, COUNTIES, DOOR_CHECK, VERIFIED } = data;
+const { COUNTIES, VERIFIED } = baseData;
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -29,6 +31,22 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage off: fine */ } },
 };
 
+// History can be blocked in sandboxed previews, so it fails quietly.
+const nav = (url) => { try { history.pushState(null, '', url); } catch { /* sandboxed preview */ } };
+
+// ---------- Language ----------
+function startLang() {
+  const fromLink = langFromQuery(location.search.slice(1));
+  if (fromLink) return fromLink;
+  const saved = store.get('brpa.lang', null);
+  if (saved) return pickLang(saved);
+  return (navigator.language || '').toLowerCase().startsWith('es') ? 'es' : 'en';
+}
+let lang = startLang();
+let data = localize(baseData, lang);
+const u = (k, ...args) => { const v = UI[lang][k]; return typeof v === 'function' ? v(...args) : v; };
+const fd = (iso, opts = {}) => formatDate(iso, { ...opts, lang });
+
 // ---------- Announcer ----------
 const announce = (msg) => {
   const a = $('#announcer');
@@ -43,25 +61,55 @@ function applyDisplay() {
   const contrast = store.get('brpa.contrast', false);
   document.documentElement.dataset.size = size;
   document.documentElement.dataset.contrast = contrast ? 'high' : 'normal';
-  $('#size-state').textContent = `Current size: ${size}`;
+  $('#size-state').textContent = u('sizeState', UI[lang].sizeNames[size]);
   $('#btn-contrast').setAttribute('aria-pressed', String(contrast));
 }
 $('#btn-size').addEventListener('click', () => {
   const next = SIZES[(SIZES.indexOf(store.get('brpa.size', 'standard')) + 1) % SIZES.length];
   store.set('brpa.size', next);
   applyDisplay();
-  announce(`Text size: ${next}`);
+  announce(u('sizeAnnounce', UI[lang].sizeNames[next]));
 });
 $('#btn-contrast').addEventListener('click', () => {
   const next = !store.get('brpa.contrast', false);
   store.set('brpa.contrast', next);
   applyDisplay();
-  announce(`High contrast ${next ? 'on' : 'off'}`);
+  announce(u('contrastAnnounce', next));
+});
+
+// ---------- Static text ----------
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = u('pageTitle');
+  document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = u(n.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((n) => { n.setAttribute('aria-label', u(n.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((n) => { n.setAttribute('placeholder', u(n.dataset.i18nPlaceholder)); });
+  document.querySelectorAll('[data-i18n-date]').forEach((n) => { n.textContent = u(n.dataset.i18nDate, fd(VERIFIED, { weekday: false })); });
+  document.querySelectorAll('[data-election-name]').forEach((n) => { n.textContent = data.ELECTION.name; });
+  const b = $('#btn-lang');
+  $('#lang-label').textContent = u('langButton');
+  b.setAttribute('aria-label', u('langButtonLabel'));
+  b.setAttribute('lang', lang === 'en' ? 'es' : 'en');
+  b.querySelector('.tool__globe').textContent = lang === 'en' ? 'ES' : 'EN';
+  applyDisplay();
+  renderBoard();
+  renderOptions();
+  renderDoor();
+}
+
+$('#btn-lang').addEventListener('click', () => {
+  lang = lang === 'en' ? 'es' : 'en';
+  data = localize(baseData, lang);
+  store.set('brpa.lang', lang);
+  applyLang();
+  // Re-render whatever is on screen in the new language.
+  if (!$('#view-plan').hidden) renderStep();
+  if (!$('#view-route').hidden) showRoute(false, { keepFocus: true });
+  if (!$('#view-route').hidden && location.search) nav(`?${encodePlan(answers, lang)}#route`);
+  announce(u('langAnnounce'));
 });
 
 // ---------- Views ----------
-// History can be blocked in sandboxed previews, so it fails quietly.
-const nav = (st, t, url) => { try { history.pushState(st, t, url); } catch { /* sandboxed preview */ } };
 const VIEWS = ['home', 'plan', 'route', 'door'];
 function show(view, { focus = true } = {}) {
   for (const v of VIEWS) $(`#view-${v}`).hidden = v !== view;
@@ -80,41 +128,42 @@ document.addEventListener('click', (e) => {
 });
 
 function go(view) {
-  if (view === 'plan') { nav(null, '', '#plan'); startWizard(); }
-  else if (view === 'door') { nav(null, '', '#door'); show('door'); announce('Door Check'); }
-  else { nav(null, '', location.pathname); show('home'); announce('Home'); }
+  if (view === 'plan') { nav('#plan'); startWizard(); }
+  else if (view === 'door') { nav('#door'); show('door'); announce(u('doorTitle')); }
+  else { nav(location.pathname); show('home'); announce(u('home')); }
 }
 
 // ---------- Home: departures board + options ----------
+function chip(st) {
+  return el('span', { class: `chip${st.passed ? ' chip--passed' : st.days <= 14 ? ' chip--soon' : ''}`, text: countdownText(st, lang) });
+}
+
 function renderBoard() {
-  $('#board-election').textContent = `${ELECTION.name}, ${formatDate(ELECTION.date, { weekday: false })}`;
-  const anyProjected = ELECTION.deadlines.some((d) => d.projected);
-  $('#board-note').textContent = anyProjected
-    ? 'Rows marked "Projected" follow the state’s standing rules. Pennsylvania hasn’t posted its official 2027 calendar yet.'
-    : '';
+  const E = data.ELECTION;
+  $('#board-election').textContent = `${E.name}, ${fd(E.date, { weekday: false })}`;
+  $('#board-note').textContent = E.deadlines.some((d) => d.projected) ? u('boardNote') : '';
   const rows = $('#board-rows');
   rows.replaceChildren();
   const today = todayISO();
-  for (const d of ELECTION.deadlines) {
-    const st = deadlineStatus(d.date, today);
+  for (const d of E.deadlines) {
+    const st = deadlineStatus(d.date, today, lang);
     rows.append(el('li', { class: `board__row${st.passed ? ' is-passed' : ''}` },
-      el('span', { class: 'board__date' }, el('span', { class: 'board__day', text: shortDate(d.date) }), d.time ? el('span', { class: 'board__time', text: d.time }) : null),
+      el('span', { class: 'board__date' }, el('span', { class: 'board__day', text: shortDate(d.date, lang) }), d.time ? el('span', { class: 'board__time', text: d.time }) : null),
       el('span', { class: 'board__what' },
         el('span', { text: d.label }),
-        el('a', { class: 'board__src', href: SOURCES[d.source].url, text: 'Source' , 'aria-label': `Source for ${d.label}` })),
+        el('a', { class: 'board__src', href: data.SOURCES[d.source].url, text: u('source'), 'aria-label': u('sourceFor', d.label) })),
       el('span', { class: 'board__status' },
-        el('span', { class: `chip${st.passed ? ' chip--passed' : st.days <= 14 ? ' chip--soon' : ''}`, text: st.passed ? 'Passed' : `In ${st.label}` }),
-        d.projected ? el('span', { class: 'chip chip--projected', text: 'Projected' }) : null),
+        chip(st),
+        d.projected ? el('span', { class: 'chip chip--projected', text: u('projected') }) : null),
     ));
   }
 }
 
 function renderOptions() {
-  const grid = $('#option-grid');
-  grid.replaceChildren(...OPTIONS.map((o) => el('li', { class: 'option' },
+  $('#option-grid').replaceChildren(...data.OPTIONS.map((o) => el('li', { class: 'option' },
     el('h3', { text: o.name }),
     el('p', { text: o.plain }),
-    el('a', { href: SOURCES[o.source].url, text: 'Official details', 'aria-label': `Official details: ${o.name}` }),
+    el('a', { href: data.SOURCES[o.source].url, text: u('officialDetails'), 'aria-label': u('officialDetailsFor', o.name) }),
   )));
 }
 
@@ -135,29 +184,30 @@ function focusLegend() {
 }
 
 function renderProgress() {
-  const p = $('#progress');
-  p.replaceChildren(...QUESTIONS.map((q, i) => el('li', {
+  const Q = data.QUESTIONS;
+  $('#progress').replaceChildren(...Q.map((q, i) => el('li', {
     class: `progress__stop${i < step ? ' is-done' : ''}${i === step ? ' is-current' : ''}`,
     'aria-current': i === step ? 'step' : undefined,
-  }, el('span', { class: 'visually-hidden', text: `Question ${i + 1}${i < step ? ', done' : i === step ? ', current' : ''}` }))));
+  }, el('span', { class: 'visually-hidden', text: u('questionN', i + 1, i < step ? 'done' : i === step ? 'current' : '') }))));
 }
 
 function renderStep() {
-  const q = QUESTIONS[step];
+  const Q = data.QUESTIONS;
+  const q = Q[step];
   renderProgress();
   $('#wizard-error').hidden = true;
   $('#btn-back').hidden = false;
-  $('#btn-next').textContent = step === QUESTIONS.length - 1 ? 'See my route →' : 'Next stop →';
+  $('#btn-next').textContent = step === Q.length - 1 ? u('seeRoute') : u('next');
 
   const fs = el('fieldset', { class: 'question' },
-    el('legend', {}, el('span', { class: 'question__count', text: `Stop ${step + 1} of ${QUESTIONS.length}` }), el('span', { class: 'question__text', text: q.legend })));
+    el('legend', {}, el('span', { class: 'question__count', text: u('stopOf', step + 1, Q.length) }), el('span', { class: 'question__text', text: q.legend })));
   if (q.hint) fs.append(el('p', { class: 'hint', id: `hint-${q.id}`, text: q.hint }));
 
   if (q.type === 'select') {
     const sel = el('select', { id: `q-${q.id}`, name: q.id, 'aria-describedby': q.hint ? `hint-${q.id}` : undefined },
-      el('option', { value: '', text: 'Choose your county' }),
-      COUNTIES.map((c) => el('option', { value: c, text: `${c} County`, selected: answers[q.id] === c })));
-    fs.append(el('label', { for: `q-${q.id}`, class: 'visually-hidden', text: 'County' }), sel);
+      el('option', { value: '', text: u('chooseCounty') }),
+      COUNTIES.map((c) => el('option', { value: c, text: lang === 'es' ? `Condado de ${c}` : `${c} County`, selected: answers[q.id] === c })));
+    fs.append(el('label', { for: `q-${q.id}`, class: 'visually-hidden', text: u('countyLabel') }), sel);
   } else {
     const list = el('div', { class: `choices${q.type === 'checkbox' ? ' choices--multi' : ''}` });
     for (const o of q.options) {
@@ -177,11 +227,11 @@ function renderStep() {
     }
   }
   $('#question-slot').replaceChildren(fs);
-  announce(`Stop ${step + 1} of ${QUESTIONS.length}. ${q.legend}`);
+  announce(`${u('stopOf', step + 1, Q.length)}. ${q.legend}`);
 }
 
 function readStep() {
-  const q = QUESTIONS[step];
+  const q = data.QUESTIONS[step];
   const form = $('#wizard-form');
   if (q.type === 'select') answers[q.id] = form.elements[q.id].value || undefined;
   else if (q.type === 'checkbox') answers.needs = [...form.querySelectorAll(`input[name="${q.id}"]:checked`)].map((i) => i.value);
@@ -196,12 +246,12 @@ $('#wizard-form').addEventListener('submit', (e) => {
   e.preventDefault();
   if (!readStep()) {
     const err = $('#wizard-error');
-    err.textContent = QUESTIONS[step].type === 'select' ? 'Please choose your county to continue.' : 'Please choose one answer to continue.';
+    err.textContent = data.QUESTIONS[step].type === 'select' ? u('errCounty') : u('errChoice');
     err.hidden = false;
     $('#question-slot input, #question-slot select')?.focus();
     return;
   }
-  if (step < QUESTIONS.length - 1) { step += 1; renderStep(); focusLegend(); }
+  if (step < data.QUESTIONS.length - 1) { step += 1; renderStep(); focusLegend(); }
   else showRoute(true);
 });
 $('#btn-back').addEventListener('click', () => {
@@ -211,85 +261,73 @@ $('#btn-back').addEventListener('click', () => {
 });
 
 // ---------- Route ----------
-const METHOD_LABEL = { mail: 'Vote from home', person: 'Vote in person' };
+function countyText(c) { return lang === 'es' ? `Condado de ${c}` : `${c} County`; }
 
-function showRoute(push) {
+function showRoute(push, { keepFocus = false } = {}) {
   const today = todayISO();
-  const route = buildRoute(answers, data, today);
-  const q = encodePlan(answers);
-  if (push) nav(null, '', `?${q}#route`);
+  const route = buildRoute(answers, data, today, lang);
+  if (push) nav(`?${encodePlan(answers, lang)}#route`);
   $('#route-meta').replaceChildren(
-    el('span', { class: 'pill pill--gold', text: 'Gold Line' }),
-    el('span', { class: 'pill', text: `${answers.county} County` }),
-    el('span', { class: 'pill', text: METHOD_LABEL[route.method] }),
-    el('span', { class: 'pill', text: `${route.stops.length} stops` }),
+    el('span', { class: 'pill pill--gold', text: u('goldLine') }),
+    el('span', { class: 'pill', text: countyText(answers.county) }),
+    el('span', { class: 'pill', text: route.method === 'mail' ? u('voteHome') : u('votePerson') }),
+    el('span', { class: 'pill', text: u('stopsN', route.stops.length) }),
   );
 
   const line = $('#route-line');
   line.replaceChildren();
   route.stops.forEach((s, i) => {
-    const dl = s.deadlineKey ? ELECTION.deadlines.find((d) => d.key === s.deadlineKey) : null;
-    const st = dl ? deadlineStatus(dl.date, today) : null;
+    const dl = s.deadlineKey ? data.ELECTION.deadlines.find((d) => d.key === s.deadlineKey) : null;
+    const st = dl ? deadlineStatus(dl.date, today, lang) : null;
     const head = el('div', { class: 'stop__head' },
       el('span', { class: 'stop__kind', text: s.line }),
-      el('h2', { class: 'stop__title' }, el('span', { class: 'visually-hidden', text: `Stop ${i + 1}: ` }), s.title));
+      el('h2', { class: 'stop__title' }, el('span', { class: 'visually-hidden', text: u('stopN', i + 1) }), s.title));
     if (dl) {
       head.append(el('p', { class: 'stop__deadline' },
-        el('span', { class: 'stop__by', text: 'By ' }),
-        el('strong', { text: `${formatDate(dl.date)}${dl.time ? `, ${dl.time}` : ''}` }),
-        el('span', { class: `chip${st.passed ? ' chip--passed' : st.days <= 14 ? ' chip--soon' : ''}`, text: st.passed ? 'Passed' : `In ${st.label}` }),
-        dl.projected ? el('span', { class: 'chip chip--projected', text: 'Projected' }) : null));
+        el('span', { class: 'stop__by', text: u('by') }),
+        el('strong', { text: `${fd(dl.date)}${dl.time ? `, ${dl.time}` : ''}` }),
+        chip(st),
+        dl.projected ? el('span', { class: 'chip chip--projected', text: u('projected') }) : null));
     }
     const items = el('ul', { class: 'stop__items' }, s.items.map((it) => el('li', { class: `item${it.tone ? ` item--${it.tone}` : ''}` },
-      it.tone === 'warn' ? el('span', { class: 'item__flag', text: 'Heads up: ' }) : it.tone === 'tip' ? el('span', { class: 'item__flag', text: 'Tip: ' }) : null,
+      it.tone === 'warn' ? el('span', { class: 'item__flag', text: u('headsUp') }) : it.tone === 'tip' ? el('span', { class: 'item__flag', text: u('tip') }) : null,
       el('span', { text: it.text }),
-      it.source ? el('span', { class: 'item__src' }, ' ', el('a', { href: SOURCES[it.source].url, text: linkText(it.source) })) : null)));
+      it.source ? el('span', { class: 'item__src' }, ' ', el('a', { href: data.SOURCES[it.source].url, text: UI[lang].links[it.source] || data.SOURCES[it.source].title })) : null)));
     line.append(el('li', { class: `stop${i === route.stops.length - 1 ? ' stop--last' : ''}`, style: `--i:${i}` },
       el('span', { class: 'stop__dot', 'aria-hidden': 'true', text: String(i + 1) }),
       el('div', { class: 'stop__body' }, head, items)));
   });
 
   show('route', { focus: false });
-  $('#route-title').focus({ preventScroll: true });
-  announce(`Your route is ready: ${route.stops.length} stops.`);
+  if (!keepFocus) $('#route-title').focus({ preventScroll: true });
+  announce(u('routeReady', route.stops.length));
 }
 
-function linkText(key) {
-  const map = {
-    status: 'Check your status', register: 'Register', mailBallot: 'Mail ballot rules', applyMail: 'Apply for a mail ballot',
-    alternativeBallot: 'Alternative ballot', remoteBallot: 'Accessible remote ballot', emergencyAbsentee: 'Emergency absentee ballot',
-    designatedAgent: 'Designated agent form (PDF)', assistanceForm: 'Assistance form (PDF)', careFacility: 'Care facility fact sheet (PDF)',
-    votingDemos: 'Voting machine demos', pollingPlace: 'Find your polling place', countyContacts: 'County contacts',
-    upcoming: 'State election calendar', accessibleVoting: 'Accessible voting', ballotGap: 'BallotGap PHL', futureDates: 'Election dates',
-  };
-  return map[key] || SOURCES[key].title;
-}
-
-$('#btn-print').addEventListener('click', () => { try { window.print(); } catch { announce('Printing is blocked here. Use your browser menu to print.'); } });
-$('#btn-edit').addEventListener('click', () => { nav(null, '', '#plan'); startWizard(0); });
+$('#btn-print').addEventListener('click', () => { try { window.print(); } catch { announce(u('printBlocked')); } });
+$('#btn-edit').addEventListener('click', () => { nav('#plan'); startWizard(0); });
 $('#btn-calendar').addEventListener('click', () => {
-  const route = buildRoute(answers, data, todayISO());
-  const ds = routeDeadlines(route, answers, ELECTION);
+  const route = buildRoute(answers, data, todayISO(), lang);
+  const ds = routeDeadlines(route, answers, data.ELECTION);
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const ics = buildICS(ds, ELECTION, data, { county: answers.county, stampISO: stamp });
+  const ics = buildICS(ds, data.ELECTION, data, { county: answers.county, stampISO: stamp, lang });
   try {
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const a = el('a', { href: URL.createObjectURL(blob), download: `ballot-route-${ELECTION.id}.ics` });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `ballot-route-${data.ELECTION.id}.ics` });
     document.body.append(a); a.click(); a.remove();
     const t = $('#share-toast');
-    t.textContent = `Calendar file ready: ${ds.length} reminders, each with an alert 3 days before. Open it to add them to your phone or email calendar.`;
+    t.textContent = u('calendarReady', ds.length);
     t.hidden = false;
     announce(t.textContent);
-  } catch { announce('Downloads are blocked here. Try again on the live site.'); }
+  } catch { announce(u('downloadsBlocked')); }
 });
 $('#btn-share').addEventListener('click', async () => {
-  const url = `${location.origin}${location.pathname}?${encodePlan(answers)}#route`;
+  const url = `${location.origin}${location.pathname}?${encodePlan(answers, lang)}#route`;
   const t = $('#share-toast');
   try {
     await navigator.clipboard.writeText(url);
-    t.textContent = 'Link copied. It holds only your answers, never your name or address.';
+    t.textContent = u('linkCopied');
   } catch {
-    t.textContent = `Copy this link: ${url}`;
+    t.textContent = u('copyThis', url);
   }
   t.hidden = false;
 });
@@ -297,20 +335,26 @@ $('#btn-share').addEventListener('click', async () => {
 // ---------- Door Check ----------
 function renderDoor() {
   const sel = $('#d-county');
-  sel.replaceChildren(el('option', { value: '', text: 'Choose a county' }), COUNTIES.map((c) => el('option', { value: c, text: `${c} County` })));
-  if (answers.county) sel.value = answers.county;
+  const keep = sel.value || answers.county || '';
+  sel.replaceChildren(el('option', { value: '', text: u('chooseACounty') }), ...COUNTIES.map((c) => el('option', { value: c, text: countyText(c) })));
+  sel.value = keep;
 
-  const wrap = $('#door-groups');
-  wrap.replaceChildren(...DOOR_CHECK.map((g, gi) => el('fieldset', { class: 'card checkgroup' },
+  // Keep what the volunteer already checked when the language changes.
+  const prev = {};
+  document.querySelectorAll('#door-groups input[type=radio]:checked').forEach((i) => { prev[i.name] = i.value; });
+  const prevNotes = {};
+  document.querySelectorAll('#door-groups textarea').forEach((t) => { prevNotes[t.id] = t.value; });
+
+  $('#door-groups').replaceChildren(...data.DOOR_CHECK.map((g, gi) => el('fieldset', { class: 'card checkgroup' },
     el('legend', {}, el('span', { class: 'checkgroup__num', 'aria-hidden': 'true', text: String(gi + 1) }), g.title),
     g.items.map((it) => el('div', { class: 'check', role: 'group', 'aria-labelledby': `t-${it.id}` },
       el('p', { class: 'check__text', id: `t-${it.id}`, text: it.text }),
-      el('div', { class: 'seg' }, [['yes', 'Yes'], ['no', 'No'], ['na', "Couldn't check"]].map(([v, l]) => el('label', { class: `seg__opt seg__opt--${v}` },
-        el('input', { type: 'radio', name: `c-${it.id}`, value: v }), el('span', { text: l })))),
-      el('details', { class: 'check__note' },
-        el('summary', { text: 'Add a note' }),
-        el('label', { for: `n-${it.id}`, class: 'visually-hidden', text: `Note about: ${it.text}` }),
-        el('textarea', { id: `n-${it.id}`, rows: '2', placeholder: 'What did you see? Include the time.' })),
+      el('div', { class: 'seg' }, [['yes', u('yes')], ['no', u('no')], ['na', u('na')]].map(([v, l]) => el('label', { class: `seg__opt seg__opt--${v}` },
+        el('input', { type: 'radio', name: `c-${it.id}`, value: v, checked: prev[`c-${it.id}`] === v }), el('span', { text: l })))),
+      el('details', { class: 'check__note', open: prevNotes[`n-${it.id}`] ? true : undefined },
+        el('summary', { text: u('addNote') }),
+        el('label', { for: `n-${it.id}`, class: 'visually-hidden', text: u('noteAbout', it.text) }),
+        el('textarea', { id: `n-${it.id}`, rows: '2', placeholder: u('notePlaceholder') }, prevNotes[`n-${it.id}`] || '')),
     )),
   )));
 }
@@ -319,52 +363,51 @@ $('#door-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target;
   const results = {}; const notes = {};
-  for (const g of DOOR_CHECK) for (const it of g.items) {
+  for (const g of data.DOOR_CHECK) for (const it of g.items) {
     results[it.id] = f.querySelector(`input[name="c-${it.id}"]:checked`)?.value;
     notes[it.id] = $(`#n-${it.id}`).value;
   }
   const now = new Date();
   const meta = {
     place: f.place.value.trim(), county: f.county.value, ward: f.ward.value.trim(), observer: f.observer.value.trim(),
-    when: now.toLocaleString('en-US', { dateStyle: 'long', timeStyle: 'short' }),
+    when: now.toLocaleString(lang === 'es' ? 'es-US' : 'en-US', { dateStyle: 'long', timeStyle: 'short' }),
   };
-  const rep = buildDoorReport(meta, results, notes, DOOR_CHECK);
+  const rep = buildDoorReport(meta, results, notes, data.DOOR_CHECK, lang);
   $('#report-text').value = rep.text;
-  $('#report-summary').textContent = `${rep.passed} of ${rep.total} checks passed · ${rep.barriers} barrier${rep.barriers === 1 ? '' : 's'} found · ${rep.unchecked} not checked`;
-  const subject = doorSubject(meta);
-  $('#btn-email-report').href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(rep.text)}`;
+  $('#report-summary').textContent = u('reportSummary', rep.passed, rep.total, rep.barriers, rep.unchecked);
+  $('#btn-email-report').href = `mailto:?subject=${encodeURIComponent(doorSubject(meta, lang))}&body=${encodeURIComponent(rep.text)}`;
   $('#btn-download-report').onclick = () => {
     const blob = new Blob([$('#report-text').value], { type: 'text/plain' });
     const a = el('a', { href: URL.createObjectURL(blob), download: `door-check-${(meta.county || 'pa').toLowerCase()}-${todayISO()}.txt` });
     document.body.append(a); a.click(); a.remove();
   };
-  const out = $('#door-output');
-  out.hidden = false;
+  $('#door-output').hidden = false;
   $('#report-title').focus();
-  announce(`Report ready. ${rep.barriers} barriers found.`);
+  announce(u('reportReady', rep.barriers));
 });
 $('#btn-copy-report').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('#report-text').value); announce('Report copied'); $('#btn-copy-report').textContent = 'Copied ✓'; }
-  catch { $('#report-text').select(); announce('Select all and copy the report text'); }
+  try { await navigator.clipboard.writeText($('#report-text').value); announce(u('reportCopied')); $('#btn-copy-report').textContent = u('copied'); }
+  catch { $('#report-text').select(); announce(u('selectAll')); }
 });
 
 // ---------- Boot ----------
 function route() {
   const params = location.search.slice(1);
+  const q = new URLSearchParams(params);
   if (location.hash === '#route' && params) {
     const decoded = decodePlan(params, data);
     if (isComplete(decoded)) { answers = decoded; store.set('brpa.answers', answers); showRoute(false); return; }
   }
-  if (location.hash === '#plan') { startWizard(); return; }
+  if (location.hash === '#plan') {
+    // Another tool can open the planner with the county filled in: ?county=Philadelphia#plan
+    const c = q.get('county');
+    if (c && COUNTIES.includes(c)) { answers = { ...answers, county: c }; store.set('brpa.answers', answers); startWizard(1); return; }
+    startWizard(); return;
+  }
   if (location.hash === '#door') { show('door', { focus: false }); return; }
   show('home', { focus: false });
 }
 
-document.querySelectorAll('[data-verified]').forEach((n) => { n.textContent = formatDate(VERIFIED, { weekday: false }); });
-document.querySelectorAll('[data-election-name]').forEach((n) => { n.textContent = ELECTION.name; });
-applyDisplay();
-renderBoard();
-renderOptions();
-renderDoor();
+applyLang();
 window.addEventListener('popstate', route);
 route();
