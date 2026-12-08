@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ballot Route PA: plan your route to the ballot</title>
+  <meta name="claude:search" content="An accessible voting plan builder for Disabled Pennsylvania voters. Answer six questions to get a personal route to the ballot drawn as a transit line, with deadlines and official links, plus an Election Day polling-place access checklist that writes a report. Transit-signage look in charcoal and gold.">
+  <meta name="description" content="A free, accessible voting plan builder and polling-place access checker for Disabled Pennsylvania voters and the people who support them. No account, no tracking cookies.">
+  <meta name="theme-color" content="#16181b">
+  <meta property="og:title" content="Ballot Route PA">
+  <meta property="og:description" content="Six plain questions. One personal route to the ballot. Built for Disabled Pennsylvania voters.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316181b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23f5b700' stroke-width='8'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/400.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/700.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to main content</a>
+
+  <header class="station">
+    <div class="station__inner">
+      <a class="brand" href="#home" data-nav="home" aria-label="Ballot Route PA, home">
+        <span class="brand__bullet" aria-hidden="true"></span>
+        <span class="brand__name">Ballot Route <span class="brand__pa">PA</span></span>
+      </a>
+      <div class="tools" role="group" aria-label="Display settings">
+        <button type="button" class="tool" id="btn-size" aria-describedby="size-state">
+          <span aria-hidden="true">A<span class="tool__big">A</span></span> Text size
+        </button>
+        <span id="size-state" class="visually-hidden">Current size: standard</span>
+        <button type="button" class="tool" id="btn-contrast" aria-pressed="false">
+          <span class="tool__swatch" aria-hidden="true"></span> High contrast
+        </button>
+      </div>
+    </div>
+    <div class="station__stripe" aria-hidden="true"></div>
+  </header>
+
+  <div id="announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="main" tabindex="-1">
+
+    <!-- HOME -->
+    <section id="view-home" class="view" aria-labelledby="home-title">
+      <div class="hero">
+        <p class="eyebrow">For Disabled Pennsylvania voters and the people who support them</p>
+        <h1 id="home-title" class="hero__title">Every voter deserves a route to the ballot that <em>works</em>.</h1>
+        <p class="hero__lede">Answer six plain questions. Get a personal plan with every deadline, every form and a backup plan, drawn like a transit line. There's no account and nothing to sign up for, and your answers stay on your device.</p>
+
+        <svg class="hero__line" viewBox="0 0 1000 120" role="img" aria-labelledby="hero-line-title">
+          <title id="hero-line-title">A route line with five stops: Register, Choose, Apply, Vote, Backup plan.</title>
+          <line x1="40" y1="60" x2="960" y2="60" class="hl-track"/>
+          <g class="hl-stops">
+            <circle cx="60" cy="60" r="16"/><circle cx="280" cy="60" r="16"/><circle cx="500" cy="60" r="16"/><circle cx="720" cy="60" r="16"/><circle cx="940" cy="60" r="22" class="hl-end"/>
+          </g>
+          <g class="hl-labels" aria-hidden="true">
+            <text x="60" y="112">Register</text><text x="280" y="112">Choose</text><text x="500" y="112">Apply</text><text x="720" y="112">Vote</text><text x="940" y="112">Backup</text>
+          </g>
+        </svg>
+
+        <div class="platforms">
+          <a class="platform platform--gold" href="#plan" data-nav="plan">
+            <span class="platform__line" aria-hidden="true">Gold Line</span>
+            <span class="platform__name">Plan my route</span>
+            <span class="platform__desc">Six questions, about three minutes. Print it, save it or share it.</span>
+            <span class="platform__go" aria-hidden="true">Board →</span>
+          </a>
+          <a class="platform platform--blue" href="#door" data-nav="door">
+            <span class="platform__line" aria-hidden="true">Blue Line</span>
+            <span class="platform__name">Door Check</span>
+            <span class="platform__desc">An Election Day access checklist for a polling place. Get a report ready to email to your county.</span>
+            <span class="platform__go" aria-hidden="true">Board →</span>
+          </a>
+        </div>
+      </div>
+
+      <section class="board" aria-labelledby="board-title">
+        <div class="board__head">
+          <h2 id="board-title" class="board__title">Departures: <span id="board-election"></span></h2>
+          <p class="board__note" id="board-note"></p>
+        </div>
+        <ol class="board__rows" id="board-rows"></ol>
+      </section>
+
+      <section class="options" aria-labelledby="options-title">
+        <h2 id="options-title">Know your options</h2>
+        <p class="section-lede">Pennsylvania has more ways to vote than most people know. Here they are in plain language.</p>
+        <ul class="option-grid" id="option-grid"></ul>
+      </section>
+    </section>
+
+    <!-- PLAN WIZARD -->
+    <section id="view-plan" class="view" aria-labelledby="plan-title" hidden>
+      <div class="wizard">
+        <p class="eyebrow">Gold Line · Plan my route</p>
+        <h1 id="plan-title" class="visually-hidden">Plan my route</h1>
+        <ol class="progress" id="progress" aria-label="Progress"></ol>
+        <form id="wizard-form" novalidate>
+          <div id="question-slot"></div>
+          <p class="error" id="wizard-error" role="alert" hidden></p>
+          <div class="wizard__nav">
+            <button type="button" class="btn btn--ghost" id="btn-back">← Back</button>
+            <button type="submit" class="btn btn--gold" id="btn-next">Next stop →</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ROUTE RESULT -->
+    <section id="view-route" class="view" aria-labelledby="route-title" hidden>
+      <div class="route">
+        <div class="route__head">
+          <p class="eyebrow">Your plan for the <span data-election-name></span></p>
+          <h1 id="route-title" class="route__title" tabindex="-1">Your route to the ballot</h1>
+          <p class="route__meta" id="route-meta"></p>
+          <div class="route__actions no-print">
+            <button type="button" class="btn btn--gold" id="btn-print">Print route card</button>
+            <button type="button" class="btn btn--ghost" id="btn-share">Copy share link</button>
+            <button type="button" class="btn btn--ghost" id="btn-edit">Change answers</button>
+          </div>
+          <p class="toast" id="share-toast" role="status" hidden></p>
+        </div>
+        <ol class="line" id="route-line"></ol>
+        <div class="route__foot">
+          <p><strong>Need a person?</strong> Call your county election office (<a href="https://www.pa.gov/agencies/vote/contact-us/contact-your-election-officials">find it here</a>) or the state voter hotline, <a href="tel:+18778683772">1-877-VOTESPA</a>.</p>
+          <p class="fine">Deadlines marked "projected" follow the state's standing rules and will be confirmed when Pennsylvania posts its 2027 calendar. Last checked <span data-verified></span>. This is not legal advice.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOOR CHECK -->
+    <section id="view-door" class="view" aria-labelledby="door-title" hidden>
+      <div class="door">
+        <p class="eyebrow eyebrow--blue">Blue Line · Election Day</p>
+        <h1 id="door-title" class="door__title" tabindex="-1">Door Check</h1>
+        <p class="section-lede">Walk the route from the curb to the ballot and check what you see. You'll get a dated report you can send to the county board of elections, so barriers get fixed before the next election.</p>
+        <aside class="callout" aria-label="Be a good neighbor">
+          <p><strong>Be a good neighbor.</strong> Don't block voters, and don't take photos of voters or ballots. If poll workers ask you to step back, do. This is an observation, not an inspection.</p>
+        </aside>
+
+        <form id="door-form" novalidate>
+          <fieldset class="card">
+            <legend>Where are you?</legend>
+            <div class="field">
+              <label for="d-place">Polling place name or address</label>
+              <input id="d-place" name="place" type="text" autocomplete="off" placeholder="Example: Lincoln Library, 123 Main St.">
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="d-county">County</label>
+                <select id="d-county" name="county"></select>
+              </div>
+              <div class="field">
+                <label for="d-ward">Ward, division or precinct <span class="opt">(optional)</span></label>
+                <input id="d-ward" name="ward" type="text" autocomplete="off">
+              </div>
+            </div>
+            <div class="field">
+              <label for="d-observer">Your name or group <span class="opt">(optional)</span></label>
+              <input id="d-observer" name="observer" type="text" autocomplete="name">
+            </div>
+          </fieldset>
+
+          <div id="door-groups"></div>
+
+          <div class="door__submit">
+            <button type="submit" class="btn btn--blue">Make my report</button>
+          </div>
+        </form>
+
+        <section id="door-output" class="card report" aria-labelledby="report-title" hidden>
+          <h2 id="report-title" tabindex="-1">Your report</h2>
+          <p id="report-summary" class="report__summary"></p>
+          <label for="report-text">Report text (you can edit it)</label>
+          <textarea id="report-text" rows="16"></textarea>
+          <div class="report__actions">
+            <button type="button" class="btn btn--blue" id="btn-copy-report">Copy report</button>
+            <a class="btn btn--ghost" id="btn-email-report" href="#">Open in email</a>
+            <button type="button" class="btn btn--ghost" id="btn-download-report">Download .txt</button>
+          </div>
+          <p class="fine">Find your county board's email address on the <a href="https://www.pa.gov/agencies/vote/contact-us/contact-your-election-officials">state's county contacts page</a>. In Philadelphia, you can also compare against the city's codes in <a href="https://meyeringn.github.io/ballotgap-phl/">BallotGap PHL</a>.</p>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer__inner">
+      <p><strong>Ballot Route PA</strong> is a free, open-source, nonpartisan community tool. It is not a government website and not legal advice. Facts come from the Pennsylvania Department of State and county election offices, and were last checked <span data-verified></span>.</p>
+      <p>No cookies and no accounts. Your answers never leave your device unless you copy a share link. <a href="https://github.com/meyeringn/ballot-route-PA">Source code on GitHub</a> · <a href="https://github.com/meyeringn/ballot-route-PA/blob/main/ACCESSIBILITY.md">Accessibility statement</a> · Voter hotline <a href="tel:+18778683772">1-877-VOTESPA</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+  <script data-goatcounter="https://meyeringn.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>

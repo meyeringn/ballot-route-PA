@@ -1,0 +1,12 @@
+{
+  "name": "ballot-route-pa",
+  "version": "1.0.0",
+  "description": "Plan your route to the ballot: an accessible, no-account voting plan builder and polling-place access checker for Disabled Pennsylvania voters.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "python3 -m http.server 8080"
+  },
+  "license": "MIT"
+}
