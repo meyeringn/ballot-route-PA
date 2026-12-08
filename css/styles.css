@@ -357,3 +357,6 @@ html[data-contrast="high"] .station { background: #000; }
   .item__src a { white-space: normal; color: #000; }
   .chip { border-width: 1pt; }
 }
+
+/* Language button */
+.tool__globe { font-size: .75rem; font-weight: 700; letter-spacing: .04em; border: 2px solid currentColor; border-radius: 4px; padding: 0 .25rem; line-height: 1.2; }
