@@ -297,7 +297,7 @@ $('#btn-share').addEventListener('click', async () => {
 // ---------- Door Check ----------
 function renderDoor() {
   const sel = $('#d-county');
-  sel.replaceChildren(el('option', { value: '', text: 'Choose a county' }), COUNTIES.map((c) => el('option', { value: c, text: `${c} County` })));
+  sel.replaceChildren(el('option', { value: '', text: 'Choose a county' }), ...COUNTIES.map((c) => el('option', { value: c, text: `${c} County` })));
   if (answers.county) sel.value = answers.county;
 
   const wrap = $('#door-groups');
