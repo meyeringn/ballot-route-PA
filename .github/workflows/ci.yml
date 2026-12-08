@@ -1,4 +1,7 @@
-name: Test and deploy
+name: Test
+
+# GitHub Pages deploys this site from the main branch (Settings → Pages → Deploy from a branch).
+# This workflow only runs the unit tests.
 
 on:
   push:
@@ -7,12 +10,6 @@ on:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
 
 jobs:
   test:
@@ -23,19 +20,3 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-
-  deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: test
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-      - id: deployment
-        uses: actions/deploy-pages@v4
