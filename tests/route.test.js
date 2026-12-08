@@ -132,3 +132,33 @@ test('door report: counts barriers and keeps notes', () => {
   assert.match(rep.text, /2 barriers found/);
   assert.match(rep.text, /not an official inspection/);
 });
+
+import { routeDeadlines, buildICS } from '../js/route.js';
+
+test('calendar: mail route gets register, apply, emergency and return dates in order', () => {
+  const a = { ...base, registered: 'no' };
+  const r = buildRoute(a, data, TODAY);
+  const keys = routeDeadlines(r, a, data.ELECTION).map((d) => d.key);
+  assert.deepEqual(keys, ['register', 'applyMail', 'emergency', 'returnMail']);
+});
+
+test('calendar: registered in-person voter gets emergency + Election Day only', () => {
+  const a = { ...base, method: 'person' };
+  const r = buildRoute(a, data, TODAY);
+  assert.deepEqual(routeDeadlines(r, a, data.ELECTION).map((d) => d.key), ['emergency', 'electionDay']);
+});
+
+test('calendar: .ics is valid-looking, folded, escaped and flags projected dates', () => {
+  const a = { ...base, registered: 'no' };
+  const ds = routeDeadlines(buildRoute(a, data, TODAY), a, data.ELECTION);
+  const ics = buildICS(ds, data.ELECTION, data, { county: 'Allegheny', stampISO: '20261208T120000Z' });
+  assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
+  assert.match(ics, /END:VCALENDAR\r\n$/);
+  assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 4);
+  assert.match(ics, /DTSTART;VALUE=DATE:20270503\r\nDTEND;VALUE=DATE:20270504/);
+  assert.match(ics, /TRIGGER:-P3D/);
+  assert.match(ics.replace(/\r\n /g, ''), /Projected from state rules/);
+  assert.match(ics.replace(/\r\n /g, ''), /Allegheny County election office/);
+  for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, `too long: ${line}`);
+  assert.match(ics.replace(/\r\n /g, ''), /SUMMARY:Last day to apply for a mail\\, absentee or alternative ballot/);
+});

@@ -291,3 +291,71 @@ export function buildDoorReport(meta, results, notes, checklist) {
 export function doorSubject(meta) {
   return `Polling place access report${meta.place ? `: ${meta.place}` : ''}${meta.county ? ` (${meta.county} County)` : ''}`;
 }
+
+// ---- Calendar (.ics) ----
+
+/** Which deadlines matter for this route, in date order. */
+export function routeDeadlines(route, answers, election) {
+  const keys = new Set(route.stops.map((s) => s.deadlineKey).filter(Boolean));
+  keys.add('emergency'); // everyone gets the emergency backup date
+  if (route.method === 'mail') keys.add('returnMail'); else keys.add('electionDay');
+  return election.deadlines.filter((d) => keys.has(d.key)).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+const icsEscape = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+
+/** Fold lines to 75 octets as RFC 5545 requires. */
+function fold(line) {
+  const bytes = new TextEncoder().encode(line);
+  if (bytes.length <= 75) return line;
+  const out = []; let cur = ''; let curLen = 0; let limit = 75;
+  for (const ch of line) {
+    const n = new TextEncoder().encode(ch).length;
+    if (curLen + n > limit) { out.push(cur); cur = ''; curLen = 0; limit = 74; }
+    cur += ch; curLen += n;
+  }
+  out.push(cur);
+  return out.join('\r\n ');
+}
+
+const nextDay = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + 1));
+  return t.toISOString().slice(0, 10);
+};
+
+/**
+ * Build an iCalendar file of all-day reminders, each with an alert 3 days before.
+ * stampISO: a UTC timestamp like 20261208T120000Z (passed in so tests are stable).
+ */
+export function buildICS(deadlines, election, data, { county, stampISO }) {
+  const where = county ? `${county} County` : 'Pennsylvania';
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ballot Route PA//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', `X-WR-CALNAME:${icsEscape(`Ballot route: ${election.name}`)}`];
+  for (const d of deadlines) {
+    const date = d.date.replace(/-/g, '');
+    const src = data.SOURCES[d.source];
+    const summary = `${d.label}${d.time ? ` (by ${d.time})` : ''}`;
+    const desc = [
+      d.rule,
+      d.projected ? 'Projected from state rules. Confirm at vote.pa.gov when the official calendar is posted.' : '',
+      `Official source: ${src.url}`,
+      `Questions? Call your ${where} election office or 1-877-VOTESPA.`,
+      'Made with Ballot Route PA.',
+    ].filter(Boolean).join('\n');
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${election.id}-${d.key}@ballot-route-pa`,
+      `DTSTAMP:${stampISO}`,
+      `DTSTART;VALUE=DATE:${date}`,
+      `DTEND;VALUE=DATE:${nextDay(d.date).replace(/-/g, '')}`,
+      `SUMMARY:${icsEscape(summary)}`,
+      `DESCRIPTION:${icsEscape(desc)}`,
+      `URL:${src.url}`,
+      'TRANSP:TRANSPARENT',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:-P3D', `DESCRIPTION:${icsEscape(`In 3 days: ${summary}`)}`, 'END:VALARM',
+      'END:VEVENT',
+    );
+  }
+  lines.push('END:VCALENDAR');
+  return lines.map(fold).join('\r\n') + '\r\n';
+}

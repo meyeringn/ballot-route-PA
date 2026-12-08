@@ -2,7 +2,7 @@
 import * as data from './data.js';
 import {
   buildRoute, deadlineStatus, formatDate, shortDate, encodePlan, decodePlan, isComplete,
-  buildDoorReport, doorSubject,
+  buildDoorReport, doorSubject, routeDeadlines, buildICS,
 } from './route.js';
 
 const { ELECTION, SOURCES, QUESTIONS, OPTIONS, COUNTIES, DOOR_CHECK, VERIFIED } = data;
@@ -267,6 +267,21 @@ function linkText(key) {
 
 $('#btn-print').addEventListener('click', () => { try { window.print(); } catch { announce('Printing is blocked here. Use your browser menu to print.'); } });
 $('#btn-edit').addEventListener('click', () => { nav(null, '', '#plan'); startWizard(0); });
+$('#btn-calendar').addEventListener('click', () => {
+  const route = buildRoute(answers, data, todayISO());
+  const ds = routeDeadlines(route, answers, ELECTION);
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const ics = buildICS(ds, ELECTION, data, { county: answers.county, stampISO: stamp });
+  try {
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const a = el('a', { href: URL.createObjectURL(blob), download: `ballot-route-${ELECTION.id}.ics` });
+    document.body.append(a); a.click(); a.remove();
+    const t = $('#share-toast');
+    t.textContent = `Calendar file ready: ${ds.length} reminders, each with an alert 3 days before. Open it to add them to your phone or email calendar.`;
+    t.hidden = false;
+    announce(t.textContent);
+  } catch { announce('Downloads are blocked here. Try again on the live site.'); }
+});
 $('#btn-share').addEventListener('click', async () => {
   const url = `${location.origin}${location.pathname}?${encodePlan(answers)}#route`;
   const t = $('#share-toast');

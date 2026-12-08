@@ -10,6 +10,12 @@
   <meta property="og:title" content="Ballot Route PA">
   <meta property="og:description" content="Six plain questions. One personal route to the ballot. Built for Disabled Pennsylvania voters.">
   <meta property="og:type" content="website">
+  <meta property="og:url" content="https://meyeringn.github.io/ballot-route-PA/">
+  <meta property="og:image" content="https://meyeringn.github.io/ballot-route-PA/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Share card for Ballot Route PA: a gold transit line with five stops, Register, Choose, Apply, Vote and Backup, under the headline Every voter deserves a route to the ballot that works.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2316181b'/%3E%3Ccircle cx='32' cy='32' r='16' fill='none' stroke='%23f5b700' stroke-width='8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/400.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@5/700.css">
@@ -111,11 +117,12 @@
     <section id="view-route" class="view" aria-labelledby="route-title" hidden>
       <div class="route">
         <div class="route__head">
-          <p class="eyebrow">Your plan for the <span data-election-name></span></p>
+          <p class="eyebrow"><span>Your plan for the <span data-election-name></span></span></p>
           <h1 id="route-title" class="route__title" tabindex="-1">Your route to the ballot</h1>
           <p class="route__meta" id="route-meta"></p>
           <div class="route__actions no-print">
             <button type="button" class="btn btn--gold" id="btn-print">Print route card</button>
+            <button type="button" class="btn btn--ghost" id="btn-calendar">Add deadlines to my calendar</button>
             <button type="button" class="btn btn--ghost" id="btn-share">Copy share link</button>
             <button type="button" class="btn btn--ghost" id="btn-edit">Change answers</button>
           </div>

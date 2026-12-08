@@ -2,6 +2,8 @@
 
 **Plan your route to the ballot.** Ballot Route PA is a free, accessible, no-account web app for Disabled Pennsylvania voters and the organizers, volunteers and family members who help them vote.
 
+[![Share card for Ballot Route PA: a gold transit line with five stops under the headline Every voter deserves a route to the ballot that works.](og-image.png)](https://meyeringn.github.io/ballot-route-PA/)
+
 **Live site:** https://meyeringn.github.io/ballot-route-PA/
 
 ---
@@ -23,7 +25,7 @@ Answer six plain questions: county, registration, party (because primaries are c
 4. **Destination:** return your ballot or vote on Election Day
 5. **Detour:** your backup plan (emergency absentee ballot, surrendering your mail ballot, hotline)
 
-Every stop shows its deadline, a live countdown and a link to the official pa.gov source. You can print the route as a one-page card, or share it with a link that holds only your answers.
+Every stop shows its deadline, a live countdown and a link to the official pa.gov source. You can print the route as a one-page card, share it with a link that holds only your answers, or **add your deadlines to your calendar**: a standard `.ics` file with an alert 3 days before each one, which works with iPhone, Android, Google, Outlook and screen-reader-friendly calendar apps.
 
 ### Blue Line: Door Check
 An Election Day checklist for polling-place access, from the curb to the ballot: parking, the path, the entrance, the door, the route inside, and the accessible voting machine. It produces a dated report you can copy, email to the county board of elections or download.
