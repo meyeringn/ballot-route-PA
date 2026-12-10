@@ -14,6 +14,12 @@ Ballot Route PA is built for Disabled voters first. Our target is **WCAG 2.2 Lev
 - **Print.** The route prints as a one-page card with the source URLs written out.
 - **Zoom.** The layout is designed to reflow at 400% zoom and 320px widths. It has been checked at 390px and 1280px widths so far.
 
+## How it's tested
+
+- **Automated, on every change:** before a change goes live, axe-core checks each page against WCAG 2.2 A and AA rules at phone (375px) and desktop (1280px) widths. Any failure is flagged on the pull request. [See the latest results](https://github.com/meyeringn/ballot-route-PA/actions/workflows/accessibility.yml).
+
+Automated tools catch only some barriers. Disabled people still need to test.
+
 ## Known gaps and plans
 
 - Spanish and other languages are planned. The data file is structured for translation.
