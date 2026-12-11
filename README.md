@@ -1,5 +1,7 @@
 # Ballot Route PA
 
+[![Tests](https://github.com/meyeringn/ballot-route-pa/actions/workflows/ci.yml/badge.svg)](https://github.com/meyeringn/ballot-route-pa/actions/workflows/ci.yml) [![Accessibility check](https://github.com/meyeringn/ballot-route-pa/actions/workflows/accessibility.yml/badge.svg)](https://github.com/meyeringn/ballot-route-pa/actions/workflows/accessibility.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/meyeringn/ballot-route-pa/badge)](https://scorecard.dev/viewer/?uri=github.com/meyeringn/ballot-route-pa) [![License](https://img.shields.io/github/license/meyeringn/ballot-route-pa)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/meyeringn/ballot-route-pa?label=release)](https://github.com/meyeringn/ballot-route-pa/releases/latest)
+
 **Plan your route to the ballot.** Ballot Route PA is a free, accessible, no-account web app for Disabled Pennsylvania voters and the organizers, volunteers and family members who help them vote.
 
 [![Share card for Ballot Route PA: a gold transit line with five stops under the headline Every voter deserves a route to the ballot that works.](og-image.png)](https://meyeringn.github.io/ballot-route-PA/)
