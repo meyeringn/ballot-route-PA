@@ -88,7 +88,8 @@ function applyLang() {
   document.querySelectorAll('[data-election-name]').forEach((n) => { n.textContent = data.ELECTION.name; });
   const b = $('#btn-lang');
   $('#lang-label').textContent = u('langButton');
-  b.setAttribute('aria-label', u('langButtonLabel'));
+  // The accessible name is the visible word ("Español" / "English"), so voice-control users can say it (WCAG 2.5.3).
+  b.setAttribute('title', u('langButtonLabel'));
   b.setAttribute('lang', lang === 'en' ? 'es' : 'en');
   b.querySelector('.tool__globe').textContent = lang === 'en' ? 'ES' : 'EN';
   applyDisplay();
