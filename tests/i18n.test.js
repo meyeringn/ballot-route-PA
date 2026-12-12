@@ -119,3 +119,10 @@ test('i18n: identity-first language in Spanish copy', () => {
   ]);
   assert.doesNotMatch(es, /personas con discapacidad|votantes con discapacidad/i);
 });
+
+test('es: county office phone appears in the Spanish route', () => {
+  const r = buildRoute({ ...base, county: 'Erie' }, ESD, TODAY, 'es');
+  const text = r.stops.flatMap((s) => s.items.map((i) => i.text)).join(' ');
+  assert.match(text, /a la oficina electoral del condado de Erie al \(814\) 451-6275/);
+  assert.equal(r.office, data.COUNTY_OFFICES.Erie);
+});
