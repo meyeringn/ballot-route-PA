@@ -79,6 +79,14 @@ export function chooseMethod(answers) {
  * `tone` is 'warn' for items that need action soon, or 'tip' for a helpful extra.
  * Pass Spanish data (see localize() in data-es.js) with lang 'es' for a Spanish route.
  */
+/**
+ * The county election office for a county name, or null.
+ * Facts come from data.COUNTY_OFFICES (PA Department of State county contacts page).
+ */
+export function countyOffice(county, data) {
+  return (county && data.COUNTY_OFFICES && data.COUNTY_OFFICES[county]) || null;
+}
+
 export function buildRoute(answers, data, todayISO, lang = 'en') {
   const t = P(lang);
   const { ELECTION, SOURCES } = data;
@@ -89,6 +97,7 @@ export function buildRoute(answers, data, todayISO, lang = 'en') {
   const alt = alternativeBallotFit(answers);
   const isPhilly = answers.county === 'Philadelphia';
   const county = answers.county ? t.county(answers.county) : t.yourCounty;
+  const contact = countyOffice(answers.county, data);
   const stops = [];
 
   // Stop 1: Registration
@@ -127,7 +136,7 @@ export function buildRoute(answers, data, todayISO, lang = 'en') {
     if (alt === 'likely') {
       howItems.push({ text: t.altLikelyPerson, source: 'alternativeBallot', tone: 'warn' });
     } else if (alt === 'check') {
-      howItems.push({ text: t.altCheckPerson(county), source: 'countyContacts' });
+      howItems.push({ text: contact ? t.altCheckPersonCall(county, contact.phone) : t.altCheckPerson(county), source: 'countyContacts' });
     }
     howItems.push({ text: t.demo, source: 'votingDemos' });
   }
@@ -169,7 +178,7 @@ export function buildRoute(answers, data, todayISO, lang = 'en') {
   else backupItems.push({ text: t.emergencyAny, source: 'emergencyAbsentee' });
   if (method === 'mail') backupItems.push({ text: t.swap, source: 'applyMail' });
   else if (alt !== 'no') backupItems.push({ text: t.emergencyAlt, source: 'alternativeBallot' });
-  const office = answers.county ? t.countyOffice(t.county(answers.county)) : t.countyOffice(t.yourCounty);
+  const office = contact ? t.countyOfficeAt(county, contact.phone) : t.countyOffice(county);
   backupItems.push({ text: t.somethingWrong(office), source: 'countyContacts' });
   stops.push({ id: 'backup', title: t.stopBackup, line: t.lineDetour, items: backupItems });
 
@@ -178,7 +187,7 @@ export function buildRoute(answers, data, todayISO, lang = 'en') {
     if (it.source && !SOURCES[it.source]) throw new Error(`Missing source: ${it.source}`);
   }
 
-  return { method, alternative: alt, stops };
+  return { method, alternative: alt, stops, office: contact };
 }
 
 // ---- Share links (answers only, nothing personal) ----
