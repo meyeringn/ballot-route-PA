@@ -2,7 +2,7 @@
 
 [![Tests](https://github.com/meyeringn/ballot-route-pa/actions/workflows/ci.yml/badge.svg)](https://github.com/meyeringn/ballot-route-pa/actions/workflows/ci.yml) [![Accessibility check](https://github.com/meyeringn/ballot-route-pa/actions/workflows/accessibility.yml/badge.svg)](https://github.com/meyeringn/ballot-route-pa/actions/workflows/accessibility.yml) [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/meyeringn/ballot-route-pa/badge)](https://scorecard.dev/viewer/?uri=github.com/meyeringn/ballot-route-pa) [![License](https://img.shields.io/github/license/meyeringn/ballot-route-pa)](LICENSE) [![Latest release](https://img.shields.io/github/v/release/meyeringn/ballot-route-pa?label=release)](https://github.com/meyeringn/ballot-route-pa/releases/latest)
 
-**Plan your route to the ballot.** Ballot Route PA is a free, accessible, no-account web app for Disabled Pennsylvania voters and the organizers, volunteers and family members who help them vote.
+**Plan your route to the ballot.** *Planifique su ruta hacia la papeleta.* Ballot Route PA is a free, accessible, no-account web app, in **English and Spanish**, for Disabled Pennsylvania voters and the organizers, volunteers and family members who help them vote.
 
 [![Share card for Ballot Route PA: a gold transit line with five stops under the headline Every voter deserves a route to the ballot that works.](og-image.png)](https://meyeringn.github.io/ballot-route-PA/)
 
@@ -41,7 +41,8 @@ The next election's deadlines with countdowns. Dates that aren't on an official 
 - **Accessible by design.** Built to WCAG 2.2 AA, with one question per screen, full keyboard use, screen-reader announcements, text-size and high-contrast toggles, reduced-motion support and the [Atkinson Hyperlegible](https://www.brailleinstitute.org/freefont/) typeface. See [ACCESSIBILITY.md](ACCESSIBILITY.md).
 - **Private.** No accounts, cookies or server. Answers stay in your browser. The optional page counter (GoatCounter) is cookieless and collects no personal data.
 - **Nonpartisan.** No candidates or endorsements. Not legal advice.
-- **Identity-first language.** We say "Disabled voters."
+- **Identity-first language.** We say "Disabled voters" (in Spanish, "votantes discapacitados").
+- **English and Spanish.** One tap switches every screen, the route, Door Check reports and the calendar file. Spanish uses the Pennsylvania Department of State's own terms ("papeleta alternativa," "junta electoral del condado") and links to its Spanish pages where they exist. The choice is remembered and travels in share links.
 
 ## Run it locally
 
@@ -60,6 +61,8 @@ npm test                      # runs the unit tests with Node's built-in runner 
 index.html        all views
 css/styles.css    transit-signage design system, print and high-contrast styles
 js/data.js        every fact, deadline, source and checklist item
+js/data-es.js     Spanish text for those facts (translation only, no new facts)
+js/i18n.js        every sentence and interface string, in English and Spanish
 js/route.js       pure logic: route builder, deadlines, share links, Door Check report
 js/app.js         DOM wiring
 tests/            node --test unit tests
@@ -68,7 +71,7 @@ CLAUDE.md         spec and working rules for human and AI contributors
 
 ## Updating for a new election
 
-Edit `ELECTION` in `js/data.js`, replace projected dates with the official calendar when Pennsylvania posts it, update `VERIFIED`, and run `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Edit `ELECTION` in `js/data.js` (and the matching Spanish labels in `js/data-es.js`), replace projected dates with the official calendar when Pennsylvania posts it, update `VERIFIED`, and run `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sources
 

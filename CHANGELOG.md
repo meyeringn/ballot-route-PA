@@ -4,6 +4,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+- Restore the Spanish (Español) version on `main`. PR #2 had merged into the calendar branch after that branch had already merged, so v1.0.0 shipped English-only.
 - Pin every GitHub Action to an exact commit, add an OpenSSF Scorecard check, a standard row of README badges, and this changelog.
 
 ## [v1.0.0] - 2026-12-11

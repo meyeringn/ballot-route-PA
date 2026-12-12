@@ -24,7 +24,7 @@ Two modes:
    - Respect `prefers-reduced-motion`. Offer text-size and high-contrast toggles.
    - Use Atkinson Hyperlegible, falling back to system fonts.
    - Print styles produce a one-page route card.
-5. **Language.** Use identity-first language ("Disabled voters"). Write plainly, at about a 6th–8th grade level, in short sentences.
+5. **Language.** Use identity-first language ("Disabled voters"; in Spanish "votantes discapacitados", "personas discapacitadas"). Write plainly, at about a 6th–8th grade level, in short sentences. **Every string exists in English and Spanish**: sentences in `js/i18n.js` (`PHRASES`, `UI`), fact text in `js/data-es.js`. Spanish uses the PA Department of State's terms and formal "usted". `tests/i18n.test.js` fails if a key is missing in either language.
 6. **Privacy.** No cookies, accounts, forms posted to servers or third-party scripts beyond the font CDN and the optional cookieless GoatCounter counter. A plan is shared only through a URL the user copies.
 7. **No build step.** Vanilla HTML, CSS and ES modules. It must run on GitHub Pages as is.
 8. **Branding.** This is an independent community tool. Don't add organizational logos or partner names without the maintainer's sign-off.
@@ -35,6 +35,8 @@ Two modes:
 index.html        markup for every view (landing, wizard, route, door check, deadlines)
 css/styles.css    design tokens + components + print + high-contrast
 js/data.js        ALL facts: election dates, options, sources, counties, checklist
+js/data-es.js     Spanish text for data.js (translation only) + localize()
+js/i18n.js        every sentence (PHRASES) and interface string (UI), EN + ES
 js/route.js       pure functions (no DOM): buildRoute, deadlines, encode/decode, door report
 js/app.js         DOM wiring only
 tests/*.test.js   node --test unit tests for route.js and data.js
@@ -44,7 +46,7 @@ Keep `route.js` free of DOM calls, so it stays testable.
 
 ## Updating for a new election
 
-1. Edit `ELECTION` in `js/data.js`: the date, the deadlines, `projected` flags and the `verified` date.
+1. Edit `ELECTION` in `js/data.js`: the date, the deadlines, `projected` flags and the `verified` date. Update the Spanish name and labels in `js/data-es.js`.
 2. Run `npm test`.
 3. Open `index.html` through a local server (`npx serve` or `python3 -m http.server`) and walk through all of the flows.
 
@@ -52,5 +54,5 @@ Keep `route.js` free of DOM calls, so it stays testable.
 
 - `npm test` passes.
 - You've used the change with only a keyboard.
-- You've checked it at 200% zoom and at a 360px width.
+- You've checked it at 200% zoom and at a 360px width, in English and in Spanish.
 - Any new fact has a source URL in `data.js`.
