@@ -2,10 +2,10 @@
 import * as data from './data.js';
 import {
   buildRoute, deadlineStatus, formatDate, shortDate, encodePlan, decodePlan, isComplete,
-  buildDoorReport, doorSubject, routeDeadlines, buildICS,
+  buildDoorReport, doorSubject, routeDeadlines, buildICS, countyOffice,
 } from './route.js';
 
-const { ELECTION, SOURCES, QUESTIONS, OPTIONS, COUNTIES, DOOR_CHECK, VERIFIED } = data;
+const { ELECTION, SOURCES, QUESTIONS, OPTIONS, COUNTIES, DOOR_CHECK, VERIFIED, COUNTY_VERIFIED } = data;
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -249,9 +249,36 @@ function showRoute(push) {
       el('div', { class: 'stop__body' }, head, items)));
   });
 
+  renderOffice(route.office, answers.county);
+
   show('route', { focus: false });
   $('#route-title').focus({ preventScroll: true });
   announce(`Your route is ready: ${route.stops.length} stops.`);
+}
+
+// ---------- County election office ----------
+function renderOffice(office, county) {
+  const box = $('#route-office');
+  if (!office) { box.hidden = true; box.replaceChildren(); return; }
+  box.replaceChildren(
+    el('h2', { id: 'office-title', class: 'office__title', text: `${county} County election office` }),
+    el('p', { class: 'office__lede', text: 'They run your election. Call them with questions about your polling place, your ballot or an accommodation.' }),
+    el('ul', { class: 'office__list' },
+      el('li', {}, el('strong', { text: 'Phone: ' }), el('a', { href: `tel:${office.tel}`, text: office.phone })),
+      office.email ? el('li', {}, el('strong', { text: 'Email: ' }), el('a', { href: `mailto:${office.email}`, text: office.email })) : null,
+      el('li', {}, el('strong', { text: 'Address: ' }), office.address),
+      el('li', {}, el('a', { href: office.url, text: `${county} County election website` }))),
+    el('p', { class: 'fine', text: `From the Pennsylvania Department of State's county contacts list, checked ${new Date(`${COUNTY_VERIFIED}T12:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. Offices can change, so confirm on the county website.` }));
+  box.hidden = false;
+}
+
+function doorOfficeLine(county) {
+  const line = $('#door-office');
+  const office = countyOffice(county, data);
+  line.replaceChildren();
+  if (!office) return;
+  line.append('Election office: ', el('a', { href: `tel:${office.tel}`, text: office.phone }),
+    office.email ? ' · ' : '', office.email ? el('a', { href: `mailto:${office.email}`, text: office.email }) : '');
 }
 
 function linkText(key) {
@@ -299,6 +326,8 @@ function renderDoor() {
   const sel = $('#d-county');
   sel.replaceChildren(el('option', { value: '', text: 'Choose a county' }), ...COUNTIES.map((c) => el('option', { value: c, text: `${c} County` })));
   if (answers.county) sel.value = answers.county;
+  doorOfficeLine(sel.value);
+  sel.onchange = () => doorOfficeLine(sel.value);
 
   const wrap = $('#door-groups');
   wrap.replaceChildren(...DOOR_CHECK.map((g, gi) => el('fieldset', { class: 'card checkgroup' },
@@ -332,7 +361,16 @@ $('#door-form').addEventListener('submit', (e) => {
   $('#report-text').value = rep.text;
   $('#report-summary').textContent = `${rep.passed} of ${rep.total} checks passed · ${rep.barriers} barrier${rep.barriers === 1 ? '' : 's'} found · ${rep.unchecked} not checked`;
   const subject = doorSubject(meta);
-  $('#btn-email-report').href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(rep.text)}`;
+  const office = countyOffice(meta.county, data);
+  $('#btn-email-report').href = `mailto:${office?.email || ''}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(rep.text)}`;
+  $('#report-to').replaceChildren(...(office
+    ? (office.email
+      ? [`"Open in email" addresses it to the ${meta.county} County election office, ${office.email}.`]
+      : [`${meta.county} County doesn't list an office email. Call ${office.phone} or use the contact options on the `, el('a', { href: office.url, text: `${meta.county} County election website` }), '.'])
+    : ['Find your county board\'s contact details on the ', el('a', { href: SOURCES.countyContacts.url, text: "state's county contacts page" }), '.']));
+  if (meta.county === 'Philadelphia') {
+    $('#report-to').append(' You can also compare against the city\'s published codes in ', el('a', { href: SOURCES.ballotGap.url, text: 'BallotGap PHL' }), '.');
+  }
   $('#btn-download-report').onclick = () => {
     const blob = new Blob([$('#report-text').value], { type: 'text/plain' });
     const a = el('a', { href: URL.createObjectURL(blob), download: `door-check-${(meta.county || 'pa').toLowerCase()}-${todayISO()}.txt` });
