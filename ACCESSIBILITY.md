@@ -22,7 +22,7 @@ Automated tools catch only some barriers. Disabled people still need to test.
 
 ## Known gaps and plans
 
-- Spanish and other languages are planned. The data file is structured for translation.
+- English and Spanish are supported, and the page's `lang` attribute changes with the language, so screen readers switch voices. Other languages are planned.
 - We haven't completed a formal audit with assistive-technology users yet. We'd love your help.
 
 ## Tell us what's not working
