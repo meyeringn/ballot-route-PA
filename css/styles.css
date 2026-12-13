@@ -338,6 +338,15 @@ html[data-contrast="high"] .station { background: #000; }
 .footer p { max-width: 80ch; }
 
 /* ---------- Print: one clean route card ---------- */
+/* County election office card (route) and line (Door Check) */
+.office { border-top: 8px solid var(--ink); margin-top: 1.5rem; }
+.office__title { font-size: 1.4rem; margin: 0 0 .4rem; }
+.office__lede { margin: 0 0 .6rem; }
+.office__list { list-style: none; padding: 0; margin: 0 0 .6rem; display: grid; gap: .35rem; }
+.office__list a { overflow-wrap: anywhere; }
+.office-line { margin: .4rem 0 0; }
+.office-line a { overflow-wrap: anywhere; }
+
 @media print {
   @page { margin: 14mm; }
   body { background: #fff; font-size: 11.5pt; }

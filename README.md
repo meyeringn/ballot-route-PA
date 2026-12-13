@@ -32,6 +32,9 @@ Every stop shows its deadline, a live countdown and a link to the official pa.go
 ### Blue Line: Door Check
 An Election Day checklist for polling-place access, from the curb to the ballot: parking, the path, the entrance, the door, the route inside, and the accessible voting machine. It produces a dated report you can copy, email to the county board of elections or download.
 
+### Your county election office, all 67 counties
+Every route ends with a card for the voter's own county election office: phone (tap to call), office email where the county lists one, street address and website. Door Check shows the same contact under the county picker, and "Open in email" addresses the report to the county when it has an office email. Contacts come from the [PA Department of State's county contacts list](https://www.pa.gov/agencies/vote/contact-us/contact-your-election-officials) and live in `COUNTY_OFFICES` in `js/data.js`, with a `COUNTY_VERIFIED` date. Staff mailboxes are left out because they change.
+
 ### Departures board
 The next election's deadlines with countdowns. Dates that aren't on an official state calendar yet are clearly marked **Projected**.
 
@@ -71,7 +74,7 @@ CLAUDE.md         spec and working rules for human and AI contributors
 
 ## Updating for a new election
 
-Edit `ELECTION` in `js/data.js` (and the matching Spanish labels in `js/data-es.js`), replace projected dates with the official calendar when Pennsylvania posts it, update `VERIFIED`, and run `npm test`. See [CONTRIBUTING.md](CONTRIBUTING.md).
+Edit `ELECTION` in `js/data.js` (and the matching Spanish labels in `js/data-es.js`), replace projected dates with the official calendar when Pennsylvania posts it, update `VERIFIED`, and run `npm test`. Re-check `COUNTY_OFFICES` against the state's county contacts page at the same time and update `COUNTY_VERIFIED`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Sources
 

@@ -130,6 +130,7 @@
           <p class="toast" id="share-toast" role="status" hidden></p>
         </div>
         <ol class="line" id="route-line"></ol>
+        <section class="card office" id="route-office" aria-labelledby="office-title" hidden></section>
         <div class="route__foot">
           <p><strong data-i18n="needPerson">Need a person?</strong> <span data-i18n="needPersonText">Call your county election office</span> (<a href="https://www.pa.gov/agencies/vote/contact-us/contact-your-election-officials" data-i18n="findItHere">find it here</a>) <span data-i18n="orHotline">or the state voter hotline,</span> <a href="tel:+18778683772">1-877-VOTESPA</a>.</p>
           <p class="fine" data-i18n-date="routeFine">Deadlines marked "projected" follow the state's standing rules and will be confirmed when Pennsylvania posts its 2027 calendar. This is not legal advice.</p>
@@ -157,7 +158,8 @@
             <div class="field-row">
               <div class="field">
                 <label for="d-county" data-i18n="countyLabel">County</label>
-                <select id="d-county" name="county"></select>
+                <select id="d-county" name="county" aria-describedby="door-office"></select>
+                <p class="fine office-line" id="door-office"></p>
               </div>
               <div class="field">
                 <label for="d-ward"><span data-i18n="wardLabel">Ward, division or precinct</span> <span class="opt" data-i18n="optional">(optional)</span></label>
@@ -187,6 +189,7 @@
             <a class="btn btn--ghost" id="btn-email-report" href="#" data-i18n="openEmail">Open in email</a>
             <button type="button" class="btn btn--ghost" id="btn-download-report" data-i18n="downloadTxt">Download .txt</button>
           </div>
+          <p class="fine" id="report-to" hidden></p>
           <p class="fine"><span data-i18n="reportFine1">Find your county board's email address on the</span> <a href="https://www.pa.gov/agencies/vote/contact-us/contact-your-election-officials" data-i18n="reportFine2">state's county contacts page</a><span data-i18n="reportFine3">. In Philadelphia, you can also compare against the city's codes in</span> <a href="https://meyeringn.github.io/ballotgap-phl/">BallotGap PHL</a>.</p>
         </section>
       </div>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as data from '../js/data.js';
 import {
   daysBetween, formatDate, deadlineStatus, buildRoute, encodePlan, decodePlan,
-  alternativeBallotFit, chooseMethod, buildDoorReport, isComplete,
+  alternativeBallotFit, chooseMethod, buildDoorReport, isComplete, countyOffice,
 } from '../js/route.js';
 
 const TODAY = '2026-12-08';
@@ -167,4 +167,33 @@ test('calendar: semicolons, commas and backslashes are escaped in text', () => {
   const d = { ...data.ELECTION.deadlines[0], label: 'a;b,c\\d' };
   const ics = buildICS([d], data.ELECTION, data, { county: 'Erie', stampISO: '20261208T120000Z' });
   assert.match(ics, /SUMMARY:a\\;b\\,c\\\\d/);
+});
+
+test('data: an election office for every county, with a phone and a link', () => {
+  assert.deepEqual(Object.keys(data.COUNTY_OFFICES).sort(), [...data.COUNTIES].sort());
+  for (const [c, o] of Object.entries(data.COUNTY_OFFICES)) {
+    assert.match(o.phone, /^\(\d{3}\) \d{3}-\d{4}( ext\. \d+)?$/, c);
+    assert.match(o.tel, /^\+1\d{10}$/, c);
+    assert.equal(o.tel.slice(2), o.phone.replace(/ ext\..*$/, '').replace(/\D/g, ''), `${c} tel matches phone`);
+    assert.match(o.url, /^https?:\/\//, c);
+    assert.ok(o.address.length > 10, c);
+    if (o.email) assert.match(o.email, /^[^@\s]+@[^@\s]+\.[a-z]+$/i, c);
+  }
+  assert.match(data.COUNTY_VERIFIED, /^\d{4}-\d{2}-\d{2}$/);
+});
+
+test('route: names the county office phone number in the backup plan', () => {
+  const r = buildRoute({ ...base, county: 'Erie' }, data, TODAY);
+  assert.equal(r.office, data.COUNTY_OFFICES.Erie);
+  assert.match(allText(r), /Erie County's election office at \(814\) 451-6275/);
+});
+
+test('route: polling place unknown, so the plan says to call the county by number', () => {
+  const r = buildRoute({ ...base, county: 'Philadelphia', method: 'person', polling: 'unsure', needs: ['entry'] }, data, TODAY);
+  assert.match(allText(r), /Ask Philadelphia County whether your polling place is accessible \(call \(215\) 686-3469\)/);
+});
+
+test('countyOffice: unknown or empty county gives null', () => {
+  assert.equal(countyOffice('Atlantis', data), null);
+  assert.equal(countyOffice('', data), null);
 });

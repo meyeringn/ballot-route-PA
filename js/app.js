@@ -4,10 +4,10 @@ import { localize } from './data-es.js';
 import { UI, pickLang } from './i18n.js';
 import {
   buildRoute, deadlineStatus, countdownText, formatDate, shortDate, encodePlan, decodePlan, langFromQuery, isComplete,
-  buildDoorReport, doorSubject, routeDeadlines, buildICS,
+  buildDoorReport, doorSubject, routeDeadlines, buildICS, countyOffice,
 } from './route.js';
 
-const { COUNTIES, VERIFIED } = baseData;
+const { COUNTIES, VERIFIED, COUNTY_VERIFIED } = baseData;
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -299,9 +299,36 @@ function showRoute(push, { keepFocus = false } = {}) {
       el('div', { class: 'stop__body' }, head, items)));
   });
 
+  renderOffice(route.office, answers.county);
+
   show('route', { focus: false });
   if (!keepFocus) $('#route-title').focus({ preventScroll: true });
   announce(u('routeReady', route.stops.length));
+}
+
+// ---------- County election office ----------
+function renderOffice(office, county) {
+  const box = $('#route-office');
+  if (!office) { box.hidden = true; box.replaceChildren(); return; }
+  box.replaceChildren(
+    el('h2', { id: 'office-title', class: 'office__title', text: u('officeTitle', county) }),
+    el('p', { class: 'office__lede', text: u('officeLede') }),
+    el('ul', { class: 'office__list' },
+      el('li', {}, el('strong', { text: u('officePhone') }), el('a', { href: `tel:${office.tel}`, text: office.phone })),
+      office.email ? el('li', {}, el('strong', { text: u('officeEmail') }), el('a', { href: `mailto:${office.email}`, text: office.email })) : null,
+      el('li', {}, el('strong', { text: u('officeAddress') }), office.address),
+      el('li', {}, el('a', { href: office.url, text: u('officeSite', county) }))),
+    el('p', { class: 'fine', text: u('officeSource', fd(COUNTY_VERIFIED, { weekday: false })) }));
+  box.hidden = false;
+}
+
+function doorOfficeLine(county) {
+  const line = $('#door-office');
+  const office = countyOffice(county, data);
+  line.replaceChildren();
+  if (!office) return;
+  line.append(u('doorOffice'), el('a', { href: `tel:${office.tel}`, text: office.phone }),
+    office.email ? ' · ' : '', office.email ? el('a', { href: `mailto:${office.email}`, text: office.email }) : '');
 }
 
 $('#btn-print').addEventListener('click', () => { try { window.print(); } catch { announce(u('printBlocked')); } });
@@ -339,6 +366,8 @@ function renderDoor() {
   const keep = sel.value || answers.county || '';
   sel.replaceChildren(el('option', { value: '', text: u('chooseACounty') }), ...COUNTIES.map((c) => el('option', { value: c, text: countyText(c) })));
   sel.value = keep;
+  doorOfficeLine(sel.value);
+  sel.onchange = () => doorOfficeLine(sel.value);
 
   // Keep what the volunteer already checked when the language changes.
   const prev = {};
@@ -376,7 +405,13 @@ $('#door-form').addEventListener('submit', (e) => {
   const rep = buildDoorReport(meta, results, notes, data.DOOR_CHECK, lang);
   $('#report-text').value = rep.text;
   $('#report-summary').textContent = u('reportSummary', rep.passed, rep.total, rep.barriers, rep.unchecked);
-  $('#btn-email-report').href = `mailto:?subject=${encodeURIComponent(doorSubject(meta, lang))}&body=${encodeURIComponent(rep.text)}`;
+  const office = countyOffice(meta.county, data);
+  $('#btn-email-report').href = `mailto:${office?.email || ''}?subject=${encodeURIComponent(doorSubject(meta, lang))}&body=${encodeURIComponent(rep.text)}`;
+  const to = $('#report-to');
+  to.replaceChildren(...(!office ? []
+    : office.email ? [u('reportToEmail', meta.county, office.email)]
+    : [u('reportToCall', meta.county, office.phone), ' ', el('a', { href: office.url, text: u('officeSiteInline', meta.county) }), '.']));
+  to.hidden = !office;
   $('#btn-download-report').onclick = () => {
     const blob = new Blob([$('#report-text').value], { type: 'text/plain' });
     const a = el('a', { href: URL.createObjectURL(blob), download: `door-check-${(meta.county || 'pa').toLowerCase()}-${todayISO()}.txt` });
