@@ -4,6 +4,7 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+- County election office contacts for all 67 Pennsylvania counties (phone, office email where listed, address, website), shown on every route, in Door Check, and used to address the Door Check email. Sourced from the PA Department of State, verified December 11, 2026.
 - Pin every GitHub Action to an exact commit, add an OpenSSF Scorecard check, a standard row of README badges, and this changelog.
 
 ## [v1.0.0] - 2026-12-11

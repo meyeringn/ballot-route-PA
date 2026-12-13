@@ -73,6 +73,14 @@ export function chooseMethod(answers) {
  * Each stop: { id, title, line, deadlineKey?, items: [{ text, source?, tone? }] }
  * `tone` is 'warn' for items that need action soon, or 'tip' for a helpful extra.
  */
+/**
+ * The county election office for a county name, or null.
+ * Facts come from data.COUNTY_OFFICES (PA Department of State county contacts page).
+ */
+export function countyOffice(county, data) {
+  return (county && data.COUNTY_OFFICES && data.COUNTY_OFFICES[county]) || null;
+}
+
 export function buildRoute(answers, data, todayISO) {
   const { ELECTION, SOURCES } = data;
   const reg = getDeadline(ELECTION, 'register');
@@ -81,6 +89,8 @@ export function buildRoute(answers, data, todayISO) {
   const alt = alternativeBallotFit(answers);
   const isPhilly = answers.county === 'Philadelphia';
   const county = answers.county ? `${answers.county} County` : 'your county';
+  const office = countyOffice(answers.county, data);
+  const callCounty = office ? `${county}'s election office at ${office.phone}` : `${county}'s election office`;
   const stops = [];
 
   // Stop 1: Registration
@@ -133,7 +143,7 @@ export function buildRoute(answers, data, todayISO) {
     if (alt === 'likely') {
       howItems.push({ text: 'Your county says your polling place is not accessible, so you can ask for an alternative ballot instead, or ask the county about an accessible location.', source: 'alternativeBallot', tone: 'warn' });
     } else if (alt === 'check') {
-      howItems.push({ text: `Ask ${county} whether your polling place is accessible. If it isn't, you can get an alternative ballot.`, source: 'countyContacts' });
+      howItems.push({ text: `Ask ${county} whether your polling place is accessible${office ? ` (call ${office.phone})` : ''}. If it isn't, you can get an alternative ballot.`, source: 'countyContacts' });
     }
     howItems.push({ text: "Watch a demo of your county's accessible voting machine so nothing surprises you.", source: 'votingDemos' });
   }
@@ -197,7 +207,7 @@ export function buildRoute(answers, data, todayISO) {
   } else if (alt !== 'no') {
     backupItems.push({ text: 'If an emergency comes up in the last week, you can apply for an emergency alternative ballot until 8 p.m. on Election Day.', source: 'alternativeBallot' });
   }
-  backupItems.push({ text: `Something wrong? Call ${county}'s election office or the state hotline, 1-877-VOTESPA.`, source: 'countyContacts' });
+  backupItems.push({ text: `Something wrong? Call ${callCounty} or the state hotline, 1-877-VOTESPA.`, source: 'countyContacts' });
   stops.push({ id: 'backup', title: 'Your backup plan', line: 'Detour', items: backupItems });
 
   // Make sure every source key is real
@@ -205,7 +215,7 @@ export function buildRoute(answers, data, todayISO) {
     if (it.source && !SOURCES[it.source]) throw new Error(`Missing source: ${it.source}`);
   }
 
-  return { method, alternative: alt, stops };
+  return { method, alternative: alt, stops, office };
 }
 
 // ---- Share links (answers only, nothing personal) ----
