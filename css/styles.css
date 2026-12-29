@@ -256,7 +256,7 @@ html[data-contrast="high"] .station { background: #000; }
 .toast { background: var(--green-soft); color: var(--green); border-left: 6px solid var(--green); padding: .6rem 1rem; border-radius: 8px; font-weight: 700; word-break: break-all; }
 
 .line { list-style: none; padding: 0; margin: 2rem 0; }
-.stop { position: relative; display: grid; grid-template-columns: 4.25rem 1fr; gap: 1rem; padding-bottom: 1.75rem; }
+.stop { position: relative; display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: 1rem; padding-bottom: 1.75rem; }
 .stop::before {
   content: ""; position: absolute; left: calc(2.125rem - var(--track) / 2); top: 1.5rem; bottom: -0.25rem;
   width: var(--track); background: var(--gold); border-radius: 0;
@@ -284,14 +284,19 @@ html[data-contrast="high"] .station { background: #000; }
 .fine { font-size: 1rem; color: var(--muted); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .stop { animation: arrive .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i) * 90ms); }
+  .stop { animation: arrive .5s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 90ms); }
+  .stop:nth-child(2) { --i: 1; }
+  .stop:nth-child(3) { --i: 2; }
+  .stop:nth-child(4) { --i: 3; }
+  .stop:nth-child(5) { --i: 4; }
   @keyframes arrive { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 }
 @media (max-width: 560px) {
-  .stop { grid-template-columns: 3rem 1fr; gap: .7rem; }
+  .stop { grid-template-columns: 3rem minmax(0, 1fr); gap: .7rem; }
   .stop::before { left: calc(1.5rem - var(--track) / 2); }
   .stop__dot { width: 3rem; height: 3rem; border-width: 6px; font-size: 1.2rem; }
   .stop__body { padding: 1rem; }
+  .item__src a { white-space: normal; }
 }
 
 /* ---------- Door Check ---------- */
@@ -366,3 +371,6 @@ html[data-contrast="high"] .station { background: #000; }
   .item__src a { white-space: normal; color: #000; }
   .chip { border-width: 1pt; }
 }
+
+/* Language button */
+.tool__globe { font-size: .75rem; font-weight: 700; letter-spacing: .04em; border: 2px solid currentColor; border-radius: 4px; padding: 0 .25rem; line-height: 1.2; }

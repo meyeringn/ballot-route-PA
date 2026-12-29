@@ -3,6 +3,8 @@
 // Not legal advice. When in doubt, the county board of elections has the final word.
 
 export const VERIFIED = '2026-12-08';
+// When the 2027 election dates below were last checked against the state's calendar.
+export const DATES_VERIFIED = '2026-12-28';
 
 export const SOURCES = {
   accessibleVoting: {
@@ -78,23 +80,23 @@ export const SOURCES = {
 export const HOTLINE = { label: '1-877-VOTESPA', tel: '+18778683772' };
 
 // Election being planned for.
-// The state has not posted its 2027 calendar yet, so these deadlines are worked out
-// from the state's standing rules and flagged projected: true. Replace them with the
-// official calendar when it's published.
+// Dates are from the Pennsylvania Department of State's 2027 calendar (SOURCES.upcoming).
+// The calendar gives no hour for mail ballot applications; 5 p.m. is the state's standing rule.
+// If you add an election before its calendar is posted, set projected: true on each date.
 export const ELECTION = {
   id: '2027-primary',
   name: '2027 Municipal Primary',
   date: '2027-05-18',
   pollsOpen: '7 a.m.',
   pollsClose: '8 p.m.',
-  dateSource: 'futureDates',
+  dateSource: 'upcoming',
   deadlines: [
     {
       key: 'register',
       label: 'Last day to register or change party',
       date: '2027-05-03',
       time: '',
-      projected: true,
+      projected: false,
       rule: 'Registration closes 15 days before the election.',
       source: 'upcoming',
     },
@@ -103,7 +105,7 @@ export const ELECTION = {
       label: 'Last day to apply for a mail, absentee or alternative ballot',
       date: '2027-05-11',
       time: '5 p.m.',
-      projected: true,
+      projected: false,
       rule: 'Applications close at 5 p.m. on the Tuesday before the election.',
       source: 'alternativeBallot',
     },
@@ -132,7 +134,7 @@ export const ELECTION = {
       time: '',
       projected: false,
       rule: 'Primaries are held on the third Tuesday in May in odd-numbered years.',
-      source: 'futureDates',
+      source: 'upcoming',
     },
   ],
 };

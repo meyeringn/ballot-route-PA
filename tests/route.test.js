@@ -150,7 +150,7 @@ test('calendar: registered in-person voter gets emergency + Election Day only', 
 
 test('calendar: .ics is valid-looking, folded, escaped and flags projected dates', () => {
   const a = { ...base, registered: 'no' };
-  const ds = routeDeadlines(buildRoute(a, data, TODAY), a, data.ELECTION);
+  const ds = routeDeadlines(buildRoute(a, data, TODAY), a, data.ELECTION).map((d, i) => (i === 0 ? { ...d, projected: true } : d));
   const ics = buildICS(ds, data.ELECTION, data, { county: 'Allegheny', stampISO: '20261208T120000Z' });
   assert.match(ics, /^BEGIN:VCALENDAR\r\n/);
   assert.match(ics, /END:VCALENDAR\r\n$/);
@@ -161,6 +161,12 @@ test('calendar: .ics is valid-looking, folded, escaped and flags projected dates
   assert.match(ics.replace(/\r\n /g, ''), /Allegheny County election office/);
   for (const line of ics.split('\r\n')) assert.ok(new TextEncoder().encode(line).length <= 75, `too long: ${line}`);
   assert.match(ics.replace(/\r\n /g, ''), /SUMMARY:Last day to apply for a mail\\, absentee or alternative ballot/);
+});
+
+test('data: 2027 primary dates match the state calendar', () => {
+  const dates = Object.fromEntries(data.ELECTION.deadlines.map((d) => [d.key, d.date]));
+  assert.deepEqual(dates, { register: '2027-05-03', applyMail: '2027-05-11', emergency: '2027-05-18', returnMail: '2027-05-18', electionDay: '2027-05-18' });
+  assert.ok(data.ELECTION.deadlines.every((d) => !d.projected));
 });
 
 test('calendar: semicolons, commas and backslashes are escaped in text', () => {
