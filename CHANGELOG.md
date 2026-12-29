@@ -4,6 +4,9 @@ Notable changes to this project. The format follows [Keep a Changelog](https://k
 
 ## [Unreleased]
 
+- Use the state's official 2027 primary dates, now posted at pa.gov: register by May 3, apply for a mail ballot by May 11, vote or return your ballot by May 18. The "Projected" labels are gone because the dates are confirmed.
+- Fix the Spanish route page scrolling sideways on phones: long link names now wrap.
+- Add a Content-Security-Policy, so the page can load only its own files, its font and the visit counter.
 - County election office contacts for all 67 Pennsylvania counties (phone, office email where listed, address, website), in English and Spanish, shown on every route, in Door Check, and used to address the Door Check email. Sourced from the PA Department of State, verified December 11, 2026.
 - Restore the Spanish (Español) version on `main`. PR #2 had merged into the calendar branch after that branch had already merged, so v1.0.0 shipped English-only.
 - Pin every GitHub Action to an exact commit, add an OpenSSF Scorecard check, a standard row of README badges, and this changelog.

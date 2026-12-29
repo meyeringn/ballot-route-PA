@@ -7,7 +7,7 @@ import {
   buildDoorReport, doorSubject, routeDeadlines, buildICS, countyOffice,
 } from './route.js';
 
-const { COUNTIES, VERIFIED, COUNTY_VERIFIED } = baseData;
+const { COUNTIES, VERIFIED, DATES_VERIFIED, COUNTY_VERIFIED } = baseData;
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, attrs = {}, ...kids) => {
   const n = document.createElement(tag);
@@ -84,7 +84,7 @@ function applyLang() {
   document.querySelectorAll('[data-i18n]').forEach((n) => { n.textContent = u(n.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((n) => { n.setAttribute('aria-label', u(n.dataset.i18nAria)); });
   document.querySelectorAll('[data-i18n-placeholder]').forEach((n) => { n.setAttribute('placeholder', u(n.dataset.i18nPlaceholder)); });
-  document.querySelectorAll('[data-i18n-date]').forEach((n) => { n.textContent = u(n.dataset.i18nDate, fd(VERIFIED, { weekday: false })); });
+  document.querySelectorAll('[data-i18n-date]').forEach((n) => { n.textContent = u(n.dataset.i18nDate, fd(n.dataset.i18nDate === 'routeFine' ? DATES_VERIFIED : VERIFIED, { weekday: false })); });
   document.querySelectorAll('[data-election-name]').forEach((n) => { n.textContent = data.ELECTION.name; });
   const b = $('#btn-lang');
   $('#lang-label').textContent = u('langButton');
@@ -294,7 +294,7 @@ function showRoute(push, { keepFocus = false } = {}) {
       it.tone === 'warn' ? el('span', { class: 'item__flag', text: u('headsUp') }) : it.tone === 'tip' ? el('span', { class: 'item__flag', text: u('tip') }) : null,
       el('span', { text: it.text }),
       it.source ? el('span', { class: 'item__src' }, ' ', el('a', { href: data.SOURCES[it.source].url, text: UI[lang].links[it.source] || data.SOURCES[it.source].title })) : null)));
-    line.append(el('li', { class: `stop${i === route.stops.length - 1 ? ' stop--last' : ''}`, style: `--i:${i}` },
+    line.append(el('li', { class: `stop${i === route.stops.length - 1 ? ' stop--last' : ''}` },
       el('span', { class: 'stop__dot', 'aria-hidden': 'true', text: String(i + 1) }),
       el('div', { class: 'stop__body' }, head, items)));
   });

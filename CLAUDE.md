@@ -25,7 +25,7 @@ Two modes:
    - Use Atkinson Hyperlegible, falling back to system fonts.
    - Print styles produce a one-page route card.
 5. **Language.** Use identity-first language ("Disabled voters"; in Spanish "votantes discapacitados", "personas discapacitadas"). Write plainly, at about a 6th–8th grade level, in short sentences. **Every string exists in English and Spanish**: sentences in `js/i18n.js` (`PHRASES`, `UI`), fact text in `js/data-es.js`. Spanish uses the PA Department of State's terms and formal "usted". `tests/i18n.test.js` fails if a key is missing in either language.
-6. **Privacy.** No cookies, accounts, forms posted to servers or third-party scripts beyond the font CDN and the optional cookieless GoatCounter counter. A plan is shared only through a URL the user copies.
+6. **Privacy.** No cookies, accounts, forms posted to servers or third-party scripts beyond the font CDN and the optional cookieless GoatCounter counter. The Content-Security-Policy meta tag in `index.html` lists every outside host, so a new one must be added there or the browser blocks it. A plan is shared only through a URL the user copies.
 7. **No build step.** Vanilla HTML, CSS and ES modules. It must run on GitHub Pages as is.
 8. **Branding.** This is an independent community tool. Don't add organizational logos or partner names without the maintainer's sign-off.
 
@@ -46,7 +46,7 @@ Keep `route.js` free of DOM calls, so it stays testable.
 
 ## Updating for a new election
 
-1. Edit `ELECTION` in `js/data.js`: the date, the deadlines, `projected` flags and the `verified` date. Update the Spanish name and labels in `js/data-es.js`.
+1. Edit `ELECTION` in `js/data.js`: the date, the deadlines, `projected` flags and `DATES_VERIFIED`. Update the Spanish name and labels in `js/data-es.js`.
 2. Run `npm test`.
 3. Open `index.html` through a local server (`npx serve` or `python3 -m http.server`) and walk through all of the flows.
 
