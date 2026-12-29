@@ -54,3 +54,8 @@ Keep `route.js` free of DOM calls, so it stays testable.
 - You've used the change with only a keyboard.
 - You've checked it at 200% zoom and at a 360px width.
 - Any new fact has a source URL in `data.js`.
+
+## Before you say it's done
+- A Stop hook (`.claude/hooks/tests-before-done.sh`) runs the tests when files have changed, and sends you back if they fail.
+- Show proof: the command you ran and its output, or a screenshot of the page. "All tests pass" isn't enough by itself.
+- Ask the `change-reviewer` agent to review the diff before you open a pull request.
